@@ -65,5 +65,11 @@ fn bench_bcrypt(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, bench_blake3, bench_ed25519, bench_argon2id, bench_bcrypt);
+criterion_group!(
+    benches,
+    bench_blake3,
+    bench_ed25519,
+    bench_argon2id,
+    bench_bcrypt
+);
 criterion_main!(benches);
