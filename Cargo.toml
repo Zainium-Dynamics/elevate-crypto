@@ -44,6 +44,11 @@ libc = { version = "0.2", optional = true }
 
 [dev-dependencies]
 tempfile = "3.14"
+criterion = "0.5"
+
+[[bench]]
+name = "crypto_benches"
+harness = false
 
 [package.metadata.docs.rs]
 all-features = true
