@@ -22,9 +22,9 @@ path = "src/lib.rs"
 default = ["std", "password", "sign", "hash", "legacy_shadow", "system_crypt"]
 std = ["alloc", "blake3/std", "getrandom/std"]
 alloc = []
-hash = ["dep:blake3"]
-sign = ["dep:ed25519-dalek", "dep:rand_core"]
-password = ["dep:argon2", "dep:bcrypt", "dep:password-hash"]
+hash = ["alloc", "dep:blake3"]
+sign = ["alloc", "dep:ed25519-dalek", "dep:rand_core"]
+password = ["alloc", "dep:argon2", "dep:bcrypt", "dep:password-hash", "dep:rand_core"]
 legacy_shadow = ["password", "dep:sha-crypt"]
 # system crypt(3) only for obscure /etc/shadow formats pure-Rust does not cover
 system_crypt = ["std", "dep:libc"]

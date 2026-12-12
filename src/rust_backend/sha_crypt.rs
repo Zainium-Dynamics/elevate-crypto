@@ -4,6 +4,7 @@
 //! Do **not** use for message signatures — use Ed25519 instead.
 //! Do **not** use for general hashing — use Blake3 instead.
 
+use alloc::format;
 use alloc::string::String;
 
 use sha_crypt::{sha256_crypt_b64, sha512_crypt_b64, Sha256Params, Sha512Params};

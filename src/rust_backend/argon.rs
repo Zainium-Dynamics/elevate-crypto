@@ -1,6 +1,6 @@
 //! Argon2id password hashing (preferred new password algorithm).
 
-use alloc::string::String;
+use alloc::string::{String, ToString};
 
 use argon2::{
     password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString},

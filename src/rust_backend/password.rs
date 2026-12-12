@@ -107,7 +107,10 @@ mod tests {
             HashKind::Argon2
         );
         assert_eq!(classify("$2b$12$abcdefghijklmnopqrstuv"), HashKind::Bcrypt);
-        assert_eq!(classify("$6$rounds=5000$salt$checksum"), HashKind::Sha512Crypt);
+        assert_eq!(
+            classify("$6$rounds=5000$salt$checksum"),
+            HashKind::Sha512Crypt
+        );
         assert_eq!(classify("$5$salt$checksum"), HashKind::Sha256Crypt);
         assert_eq!(classify("$y$j9T$salt$checksum"), HashKind::Yescrypt);
         assert_eq!(classify("not-a-hash"), HashKind::Unknown);
@@ -123,7 +126,7 @@ mod tests {
 
     #[test]
     fn verify_password_locked_is_false_not_error() {
-        assert_eq!(verify_password("anything", "!").unwrap(), false);
+        assert!(!verify_password("anything", "!").unwrap());
     }
 
     #[test]

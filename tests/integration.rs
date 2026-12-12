@@ -16,7 +16,10 @@ fn blake3_hash_is_deterministic() {
 
 #[test]
 fn blake3_parts_match_single_buffer() {
-    assert_eq!(hash_blake3_parts(&[b"ele", b"vate"]), hash_blake3(b"elevate"));
+    assert_eq!(
+        hash_blake3_parts(&[b"ele", b"vate"]),
+        hash_blake3(b"elevate")
+    );
 }
 
 #[test]
@@ -61,8 +64,8 @@ fn bcrypt_hash_and_verify_through_public_api() {
 
 #[test]
 fn locked_account_hash_verifies_false_without_error() {
-    assert_eq!(verify_password("anything", "!").unwrap(), false);
-    assert_eq!(verify_password("anything", "*").unwrap(), false);
+    assert!(!verify_password("anything", "!").unwrap());
+    assert!(!verify_password("anything", "*").unwrap());
 }
 
 #[test]

@@ -56,7 +56,10 @@ mod tests {
             CryptoError::VerificationFailed.to_string(),
             "verification failed"
         );
-        assert_eq!(CryptoError::Random.to_string(), "random number generation failed");
+        assert_eq!(
+            CryptoError::Random.to_string(),
+            "random number generation failed"
+        );
         assert_eq!(
             CryptoError::Backend(alloc::string::String::from("openssl down")).to_string(),
             "backend: openssl down"
