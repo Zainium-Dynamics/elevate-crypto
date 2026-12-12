@@ -28,3 +28,42 @@ pub fn is_locked_hash(hash: &str) -> bool {
 pub fn hashes_equal(a: &str, b: &str) -> bool {
     ct_eq(a.as_bytes(), b.as_bytes())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bcrypt_roundtrip() {
+        let hash = hash_bcrypt("hunter2", 4).unwrap();
+        assert!(verify_bcrypt("hunter2", &hash).unwrap());
+        assert!(!verify_bcrypt("wrong", &hash).unwrap());
+    }
+
+    #[test]
+    fn bcrypt_cost_below_min_is_clamped_not_rejected() {
+        // 1 is below the floor of 4 — clamp, don't error. Cost itself stays
+        // cheap so the test doesn't pay for exponential bcrypt rounds.
+        assert!(hash_bcrypt("pw", 1).is_ok());
+    }
+
+    #[test]
+    fn verify_bcrypt_rejects_non_bcrypt_prefix() {
+        assert!(verify_bcrypt("pw", "$argon2id$v=19$m=19$salt$hash").is_err());
+    }
+
+    #[test]
+    fn locked_hash_markers() {
+        assert!(is_locked_hash(""));
+        assert!(is_locked_hash("!"));
+        assert!(is_locked_hash("*"));
+        assert!(is_locked_hash("!!"));
+        assert!(!is_locked_hash("$2b$12$abc"));
+    }
+
+    #[test]
+    fn hashes_equal_compares_bytes() {
+        assert!(hashes_equal("same", "same"));
+        assert!(!hashes_equal("same", "diff"));
+    }
+}

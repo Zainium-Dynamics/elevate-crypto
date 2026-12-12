@@ -118,3 +118,34 @@ pub fn hash_sha512(password: &str, salt: &str, rounds: usize) -> CryptoResult<St
         Ok(format!("$6$rounds={rounds}${salt}${out}"))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sha512_hash_then_verify_roundtrip() {
+        let hash = hash_sha512("hunter2", "saltsalt", 5000).unwrap();
+        assert!(hash.starts_with("$6$"));
+        assert!(verify("hunter2", &hash).unwrap());
+        assert!(!verify("wrong", &hash).unwrap());
+    }
+
+    #[test]
+    fn sha512_hash_with_explicit_rounds_roundtrip() {
+        let hash = hash_sha512("hunter2", "saltsalt", 10000).unwrap();
+        assert!(hash.starts_with("$6$rounds=10000$"));
+        assert!(verify("hunter2", &hash).unwrap());
+    }
+
+    #[test]
+    fn verify_rejects_unknown_prefix() {
+        assert!(verify("pw", "$2b$12$notashacrypt").is_err());
+    }
+
+    #[test]
+    fn verify_rejects_malformed_hash() {
+        assert!(verify("pw", "$6$toofewfields").is_err());
+        assert!(verify("pw", "$5$toofewfields").is_err());
+    }
+}

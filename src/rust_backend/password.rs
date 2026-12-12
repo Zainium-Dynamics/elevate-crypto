@@ -95,3 +95,61 @@ fn system_crypt_verify(password: &str, hash: &str) -> CryptoResult<bool> {
         ))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classify_known_prefixes() {
+        assert_eq!(
+            classify("$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA"),
+            HashKind::Argon2
+        );
+        assert_eq!(classify("$2b$12$abcdefghijklmnopqrstuv"), HashKind::Bcrypt);
+        assert_eq!(classify("$6$rounds=5000$salt$checksum"), HashKind::Sha512Crypt);
+        assert_eq!(classify("$5$salt$checksum"), HashKind::Sha256Crypt);
+        assert_eq!(classify("$y$j9T$salt$checksum"), HashKind::Yescrypt);
+        assert_eq!(classify("not-a-hash"), HashKind::Unknown);
+    }
+
+    #[test]
+    fn classify_locked_markers() {
+        assert_eq!(classify(""), HashKind::Locked);
+        assert_eq!(classify("!"), HashKind::Locked);
+        assert_eq!(classify("*"), HashKind::Locked);
+        assert_eq!(classify("!!"), HashKind::Locked);
+    }
+
+    #[test]
+    fn verify_password_locked_is_false_not_error() {
+        assert_eq!(verify_password("anything", "!").unwrap(), false);
+    }
+
+    #[test]
+    fn argon2_hash_then_verify_roundtrip() {
+        let hash = hash_password("correct horse battery staple").unwrap();
+        assert!(verify_password("correct horse battery staple", &hash).unwrap());
+        assert!(!verify_password("wrong password", &hash).unwrap());
+    }
+
+    #[test]
+    fn bcrypt_hash_then_verify_roundtrip() {
+        let hash = hash_password_bcrypt("hunter2", 4).unwrap();
+        assert_eq!(classify(&hash), HashKind::Bcrypt);
+        assert!(verify_password("hunter2", &hash).unwrap());
+        assert!(!verify_password("wrong", &hash).unwrap());
+    }
+
+    #[cfg(not(any(feature = "legacy_shadow", feature = "system_crypt")))]
+    #[test]
+    fn unsupported_format_without_legacy_or_system_crypt() {
+        let err = verify_password("x", "$6$salt$checksum").unwrap_err();
+        assert_eq!(
+            err,
+            CryptoError::Unsupported(
+                "password hash format not available in pure-Rust build (enable system_crypt or legacy_shadow)"
+            )
+        );
+    }
+}

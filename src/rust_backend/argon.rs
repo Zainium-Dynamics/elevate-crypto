@@ -27,3 +27,41 @@ pub fn verify_password(password: &str, hash: &str) -> CryptoResult<bool> {
         Err(_) => Ok(false),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hash_is_argon2id_phc_string() {
+        let hash = hash_password("p@ssw0rd").unwrap();
+        assert!(hash.starts_with("$argon2id$"));
+    }
+
+    #[test]
+    fn distinct_hashes_for_same_password() {
+        // Random salt per call means two hashes of the same password differ.
+        let a = hash_password("same-password").unwrap();
+        let b = hash_password("same-password").unwrap();
+        assert_ne!(a, b);
+        assert!(verify_password("same-password", &a).unwrap());
+        assert!(verify_password("same-password", &b).unwrap());
+    }
+
+    #[test]
+    fn verify_rejects_malformed_hash() {
+        assert!(verify_password("x", "not-a-phc-string").is_err());
+    }
+
+    #[test]
+    fn verify_rejects_wrong_password() {
+        let hash = hash_password("right").unwrap();
+        assert!(!verify_password("wrong", &hash).unwrap());
+    }
+
+    #[test]
+    fn empty_password_roundtrip() {
+        let hash = hash_password("").unwrap();
+        assert!(verify_password("", &hash).unwrap());
+    }
+}

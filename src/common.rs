@@ -77,3 +77,49 @@ pub fn hex_encode_string(bytes: &[u8]) -> alloc::string::String {
     }
     s
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ct_eq_equal_and_unequal() {
+        assert!(ct_eq(b"abc", b"abc"));
+        assert!(!ct_eq(b"abc", b"abd"));
+        assert!(!ct_eq(b"abc", b"ab"));
+        assert!(ct_eq(b"", b""));
+    }
+
+    #[test]
+    fn wipe_zeroes_buffer() {
+        let mut buf = [1u8, 2, 3, 4];
+        wipe(&mut buf);
+        assert_eq!(buf, [0u8; 4]);
+    }
+
+    #[test]
+    fn secret_bytes_debug_redacted() {
+        let s = SecretBytes::new(alloc::vec![1, 2, 3]);
+        assert_eq!(s.as_slice(), &[1, 2, 3]);
+        assert_eq!(alloc::format!("{:?}", s), "SecretBytes([REDACTED])");
+    }
+
+    #[test]
+    fn hex_encode_roundtrip() {
+        let mut out = [0u8; 6];
+        hex_encode(&[0xde, 0xad, 0xbe], &mut out).unwrap();
+        assert_eq!(&out, b"deadbe");
+    }
+
+    #[test]
+    fn hex_encode_undersized_buffer_errors() {
+        let mut out = [0u8; 1];
+        assert!(hex_encode(&[0xde, 0xad], &mut out).is_err());
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn hex_encode_string_matches() {
+        assert_eq!(hex_encode_string(&[0x00, 0xff]), "00ff");
+    }
+}

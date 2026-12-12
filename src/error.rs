@@ -37,3 +37,40 @@ impl std::error::Error for CryptoError {}
 
 /// Result alias.
 pub type CryptoResult<T> = core::result::Result<T, CryptoError>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn display_messages() {
+        assert_eq!(
+            CryptoError::InvalidInput("bad salt").to_string(),
+            "invalid input: bad salt"
+        );
+        assert_eq!(
+            CryptoError::Unsupported("yescrypt").to_string(),
+            "unsupported: yescrypt"
+        );
+        assert_eq!(
+            CryptoError::VerificationFailed.to_string(),
+            "verification failed"
+        );
+        assert_eq!(CryptoError::Random.to_string(), "random number generation failed");
+        assert_eq!(
+            CryptoError::Backend(alloc::string::String::from("openssl down")).to_string(),
+            "backend: openssl down"
+        );
+        assert_eq!(
+            CryptoError::Internal("invariant").to_string(),
+            "internal: invariant"
+        );
+    }
+
+    #[test]
+    fn equality_and_clone() {
+        let e = CryptoError::InvalidInput("x");
+        assert_eq!(e.clone(), e);
+        assert_ne!(CryptoError::Random, CryptoError::VerificationFailed);
+    }
+}
