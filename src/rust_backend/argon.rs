@@ -64,4 +64,14 @@ mod tests {
         let hash = hash_password("").unwrap();
         assert!(verify_password("", &hash).unwrap());
     }
+
+    #[test]
+    fn long_password_is_not_truncated() {
+        // Unlike bcrypt (see legacy::tests::bcrypt_silently_truncates_past_72_bytes),
+        // Argon2id has no silent length cutoff: two passwords that only
+        // differ after byte 72 must hash and verify differently.
+        let base = "a".repeat(72);
+        let hash = hash_password(&(base.clone() + "tail one")).unwrap();
+        assert!(!verify_password(&(base + "a different tail"), &hash).unwrap());
+    }
 }

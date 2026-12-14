@@ -14,6 +14,17 @@ pub fn verify_bcrypt(password: &str, hash: &str) -> CryptoResult<bool> {
 }
 
 /// Hash with bcrypt (cost 12 default).
+///
+/// bcrypt only uses the first 72 bytes of the password; anything past
+/// that is silently ignored, so `"correct horse"` and
+/// `"correct horse" + "anything else"` up to the 72-byte mark would hash
+/// (and verify) identically. This is a limitation of the bcrypt
+/// algorithm itself, not of this implementation — use [`crate::hash_password`]
+/// (Argon2id, no length limit) for new passwords. bcrypt exists here
+/// only for interop with hashes written by something else.
+///
+/// Both `legacy` (this module) and `hash_password` are gated behind
+/// the same `password` feature, so this link always resolves.
 pub fn hash_bcrypt(password: &str, cost: u32) -> CryptoResult<String> {
     let cost = cost.clamp(4, 31);
     bcrypt::hash(password, cost).map_err(|_| CryptoError::Internal("bcrypt hash failed"))
@@ -84,5 +95,23 @@ mod tests {
     fn hashes_equal_compares_bytes() {
         assert!(hashes_equal("same", "same"));
         assert!(!hashes_equal("same", "diff"));
+    }
+
+    #[test]
+    fn bcrypt_silently_truncates_past_72_bytes() {
+        // Documented, not accidental: this is bcrypt's own limitation.
+        // Two passwords that agree on the first 72 bytes and differ only
+        // after that hash — and verify — identically.
+        let base = "a".repeat(72);
+        let hash = hash_bcrypt(&base, 4).unwrap();
+        assert!(verify_bcrypt(&(base.clone() + "tail one"), &hash).unwrap());
+        assert!(verify_bcrypt(&(base + "a completely different tail"), &hash).unwrap());
+    }
+
+    #[test]
+    fn bcrypt_empty_password_roundtrip() {
+        let hash = hash_bcrypt("", 4).unwrap();
+        assert!(verify_bcrypt("", &hash).unwrap());
+        assert!(!verify_bcrypt("nonempty", &hash).unwrap());
     }
 }

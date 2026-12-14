@@ -58,4 +58,38 @@ mod tests {
         assert!(verify(&pk, msg, &sig).is_ok());
         assert!(verify(&pk, b"tampered", &sig).is_err());
     }
+
+    #[test]
+    fn empty_message_roundtrip() {
+        let (pk, sk) = generate_keypair();
+        let sig = sign(&sk, b"").unwrap();
+        assert!(verify(&pk, b"", &sig).is_ok());
+        assert!(verify(&pk, b"not empty", &sig).is_err());
+    }
+
+    #[test]
+    fn all_zero_seed_does_not_panic() {
+        // Not a realistic key (it's not from the CSPRNG), but a 32-byte
+        // seed of any value is RFC 8032 input — this must not panic.
+        let sk = [0u8; 32];
+        let sig = sign(&sk, b"msg").expect("signing never fails for a well-formed seed");
+        let sk_obj = SigningKey::from_bytes(&sk);
+        assert!(verify(sk_obj.verifying_key().as_bytes(), b"msg", &sig).is_ok());
+    }
+
+    #[test]
+    fn garbage_public_key_bytes_error_not_panic() {
+        // Not every 32-byte string is a valid curve point; this must
+        // return Err, not panic, and not report success.
+        let garbage_pk = [0xFFu8; 32];
+        let sig = [0u8; 64];
+        assert!(verify(&garbage_pk, b"msg", &sig).is_err());
+    }
+
+    #[test]
+    fn garbage_signature_bytes_rejected() {
+        let (pk, _) = generate_keypair();
+        let garbage_sig = [0x42u8; 64];
+        assert!(verify(&pk, b"msg", &garbage_sig).is_err());
+    }
 }
