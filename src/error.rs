@@ -4,17 +4,23 @@ use core::fmt;
 
 /// Crypto operation failure.
 ///
+/// This type itself has no feature requirement — every fallible function
+/// in the crate returns it — so match on it instead of just `.unwrap()`
+/// when you need to tell "wrong password" apart from "this hash is
+/// malformed" or "this format isn't supported in this build".
+///
 /// # Examples
 ///
 /// ```
-/// use elevate_crypto::{hash_password, verify_password, CryptoError};
+/// use elevate_crypto::CryptoError;
 ///
-/// let hash = hash_password("hunter2").unwrap();
-/// match verify_password("hunter2", &hash) {
-///     Ok(true) => println!("login ok"),
-///     Ok(false) => println!("wrong password"),
-///     Err(CryptoError::InvalidInput(why)) => println!("malformed hash: {why}"),
-///     Err(e) => println!("verification could not run: {e}"),
+/// let err = CryptoError::InvalidInput("malformed hash");
+/// assert_eq!(err.to_string(), "invalid input: malformed hash");
+///
+/// match err {
+///     CryptoError::InvalidInput(why) => println!("bad input: {why}"),
+///     CryptoError::VerificationFailed => println!("wrong password or signature"),
+///     other => println!("could not verify: {other}"),
 /// }
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]

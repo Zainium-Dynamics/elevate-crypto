@@ -49,6 +49,23 @@ criterion = "0.5"
 [[bench]]
 name = "crypto_benches"
 harness = false
+required-features = ["hash", "sign", "password"]
+
+[[test]]
+name = "integration"
+required-features = ["hash", "sign", "password"]
+
+[[example]]
+name = "password_hash"
+required-features = ["password"]
+
+[[example]]
+name = "file_integrity"
+required-features = ["hash"]
+
+[[example]]
+name = "sign_verify"
+required-features = ["sign"]
 
 [package.metadata.docs.rs]
 all-features = true
