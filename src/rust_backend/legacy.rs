@@ -20,11 +20,30 @@ pub fn hash_bcrypt(password: &str, cost: u32) -> CryptoResult<String> {
 }
 
 /// Locked / disabled hash markers in shadow (`!`, `*`, `!!`).
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::rust_backend::legacy::is_locked_hash;
+///
+/// assert!(is_locked_hash("!"));
+/// assert!(is_locked_hash(""));
+/// assert!(!is_locked_hash("$2b$12$abc"));
+/// ```
 pub fn is_locked_hash(hash: &str) -> bool {
     hash.is_empty() || hash.starts_with('!') || hash.starts_with('*') || hash == "!!" || hash == "*"
 }
 
 /// Constant-time compare two password hash strings when algorithms recompute full string.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::rust_backend::legacy::hashes_equal;
+///
+/// assert!(hashes_equal("$2b$12$abc", "$2b$12$abc"));
+/// assert!(!hashes_equal("$2b$12$abc", "$2b$12$xyz"));
+/// ```
 pub fn hashes_equal(a: &str, b: &str) -> bool {
     ct_eq(a.as_bytes(), b.as_bytes())
 }

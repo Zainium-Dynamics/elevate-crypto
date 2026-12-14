@@ -109,6 +109,21 @@ fn parse_sha_parts(parts: &[&str]) -> CryptoResult<(usize, String, String)> {
 }
 
 /// Hash with SHA-512-crypt (only for interop with old systems). Prefer Argon2id for new hashes.
+///
+/// There is no top-level `elevate_crypto` re-export for this: it exists
+/// to let callers write or migrate `/etc/shadow` entries in the legacy
+/// `$6$` format, not to create new password hashes.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::rust_backend::sha_crypt::{hash_sha512, verify};
+///
+/// let hash = hash_sha512("hunter2", "saltsalt", 5000).unwrap();
+/// assert!(hash.starts_with("$6$"));
+/// assert!(verify("hunter2", &hash).unwrap());
+/// assert!(!verify("wrong", &hash).unwrap());
+/// ```
 pub fn hash_sha512(password: &str, salt: &str, rounds: usize) -> CryptoResult<String> {
     let params = Sha512Params::new(rounds).map_err(|_| CryptoError::InvalidInput("rounds"))?;
     let out = sha512_crypt_b64(password.as_bytes(), salt.as_bytes(), &params)

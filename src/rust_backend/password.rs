@@ -32,6 +32,19 @@ pub enum HashKind {
 }
 
 /// Classify a stored hash string.
+///
+/// Also reachable as `elevate_crypto::classify_password_hash`.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::{classify_password_hash, HashKind};
+///
+/// assert_eq!(classify_password_hash("$argon2id$v=19$..."), HashKind::Argon2);
+/// assert_eq!(classify_password_hash("$2b$12$..."), HashKind::Bcrypt);
+/// assert_eq!(classify_password_hash("!"), HashKind::Locked);
+/// assert_eq!(classify_password_hash("nonsense"), HashKind::Unknown);
+/// ```
 pub fn classify(hash: &str) -> HashKind {
     if legacy::is_locked_hash(hash) {
         return HashKind::Locked;
