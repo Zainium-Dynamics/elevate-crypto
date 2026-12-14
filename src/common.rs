@@ -158,6 +158,12 @@ mod tests {
         assert!(hex_encode(&[0xde, 0xad], &mut out).is_err());
     }
 
+    #[test]
+    fn hex_encode_empty_input_ok() {
+        let mut out: [u8; 0] = [];
+        assert!(hex_encode(&[], &mut out).is_ok());
+    }
+
     #[cfg(feature = "alloc")]
     #[test]
     fn hex_encode_string_matches() {

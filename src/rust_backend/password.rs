@@ -157,6 +157,21 @@ mod tests {
         assert!(!verify_password("wrong", &hash).unwrap());
     }
 
+    #[test]
+    fn malformed_argon2_hash_errors_not_panics() {
+        // Classifies as Argon2 by prefix. A hash with no fields at all
+        // fails PHC parsing outright (Err); one that parses but has
+        // the wrong params/salt/output just fails to verify (Ok(false))
+        // — both are safe outcomes, neither panics.
+        assert!(verify_password("x", "$argon2id$").is_err());
+        assert!(!verify_password("x", "$argon2id$not-actually-valid-phc").unwrap());
+    }
+
+    #[test]
+    fn malformed_bcrypt_hash_errors_not_panics() {
+        assert!(verify_password("x", "$2b$not-a-real-bcrypt-hash").is_err());
+    }
+
     #[cfg(not(any(feature = "legacy_shadow", feature = "system_crypt")))]
     #[test]
     fn unsupported_format_without_legacy_or_system_crypt() {

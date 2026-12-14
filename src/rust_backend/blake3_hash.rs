@@ -55,4 +55,22 @@ mod tests {
     fn parts_match_concat() {
         assert_eq!(hash_parts(&[b"ab", b"c"]), hash(b"abc"));
     }
+
+    #[test]
+    fn hash_parts_empty_list_matches_hashing_nothing() {
+        assert_eq!(hash_parts(&[]), hash(b""));
+    }
+
+    #[test]
+    fn keyed_mac_all_zero_key_does_not_panic_and_is_deterministic() {
+        let key = [0u8; 32];
+        assert_eq!(keyed_mac(&key, b"data"), keyed_mac(&key, b"data"));
+        assert_ne!(keyed_mac(&key, b"data"), hash(b"data"));
+    }
+
+    #[test]
+    fn derive_key_empty_ikm_does_not_panic() {
+        let key = derive_key("some context", b"");
+        assert_eq!(key.len(), 32);
+    }
 }
