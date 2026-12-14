@@ -231,4 +231,19 @@ pub fn secure_random(buf: &mut [u8]) -> CryptoResult<()> {
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Constant-time byte compare.
+///
+/// Use this instead of `==` whenever one side is secret (a password
+/// hash, a MAC, a token) — `==` on slices short-circuits on the first
+/// mismatching byte, which leaks how many leading bytes matched to
+/// anyone who can measure timing.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::ct_eq;
+///
+/// assert!(ct_eq(b"same", b"same"));
+/// assert!(!ct_eq(b"same", b"diff"));
+/// assert!(!ct_eq(b"short", b"longer"));
+/// ```
 pub use common::ct_eq;

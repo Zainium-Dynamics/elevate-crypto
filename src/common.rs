@@ -13,12 +13,32 @@ pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 /// Wipe a mutable byte buffer.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::common::wipe;
+///
+/// let mut secret = [1u8, 2, 3, 4];
+/// wipe(&mut secret);
+/// assert_eq!(secret, [0u8; 4]);
+/// ```
 #[inline]
 pub fn wipe(buf: &mut [u8]) {
     buf.zeroize();
 }
 
 /// Secure buffer wiped on drop.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::common::SecretBytes;
+///
+/// let secret = SecretBytes::new(vec![1, 2, 3]);
+/// assert_eq!(secret.as_slice(), &[1, 2, 3]);
+/// assert_eq!(format!("{secret:?}"), "SecretBytes([REDACTED])"); // Debug never leaks bytes
+/// ```
 #[derive(Clone, Zeroize)]
 #[zeroize(drop)]
 pub struct SecretBytes(pub alloc::vec::Vec<u8>);
@@ -52,6 +72,19 @@ pub const CRYPT_GENSALT_OUTPUT_SIZE: usize = 192;
 ///
 /// Errors only on an undersized `out` buffer; a dedicated error type would
 /// be strictly more ceremony than this single bounds check warrants.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::common::hex_encode;
+///
+/// let mut out = [0u8; 6];
+/// hex_encode(&[0xde, 0xad, 0xbe], &mut out).unwrap();
+/// assert_eq!(&out, b"deadbe");
+///
+/// let mut too_small = [0u8; 1];
+/// assert!(hex_encode(&[0xde, 0xad], &mut too_small).is_err());
+/// ```
 #[allow(clippy::result_unit_err)]
 pub fn hex_encode(bytes: &[u8], out: &mut [u8]) -> Result<(), ()> {
     const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -66,6 +99,14 @@ pub fn hex_encode(bytes: &[u8], out: &mut [u8]) -> Result<(), ()> {
 }
 
 /// Hex string (alloc).
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::common::hex_encode_string;
+///
+/// assert_eq!(hex_encode_string(&[0x00, 0xff]), "00ff");
+/// ```
 #[cfg(feature = "alloc")]
 pub fn hex_encode_string(bytes: &[u8]) -> alloc::string::String {
     use alloc::string::String;

@@ -3,6 +3,20 @@
 use core::fmt;
 
 /// Crypto operation failure.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::{hash_password, verify_password, CryptoError};
+///
+/// let hash = hash_password("hunter2").unwrap();
+/// match verify_password("hunter2", &hash) {
+///     Ok(true) => println!("login ok"),
+///     Ok(false) => println!("wrong password"),
+///     Err(CryptoError::InvalidInput(why)) => println!("malformed hash: {why}"),
+///     Err(e) => println!("verification could not run: {e}"),
+/// }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CryptoError {
     /// Invalid input (length, encoding, empty key, …).
