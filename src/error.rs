@@ -61,6 +61,9 @@ pub type CryptoResult<T> = core::result::Result<T, CryptoError>;
 #[cfg(test)]
 mod tests {
     use super::*;
+    // Under std this is already in the prelude; under alloc-only no_std
+    // builds it isn't, so `.to_string()` below needs it explicitly.
+    use alloc::string::ToString;
 
     #[test]
     fn display_messages() {

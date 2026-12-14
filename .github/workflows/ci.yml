@@ -63,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --no-default-features --features alloc,hash,sign,password
+      - run: cargo test --no-default-features --features alloc,hash,sign,password
 
   msrv:
     runs-on: ubuntu-latest
