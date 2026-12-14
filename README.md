@@ -1,5 +1,7 @@
 # elevate-crypto
 
+[![CI](https://github.com/Zainium-Dynamics/elevate-crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/Zainium-Dynamics/elevate-crypto/actions/workflows/ci.yml)
+
 Pure-Rust crypto for the elevate tools: password hashing, file hashing and
 signature checks. There's no OpenSSL dependency. The one exception is the
 optional `system_crypt` feature, which calls the system `crypt(3)` for old
@@ -32,6 +34,21 @@ don't want to link libcrypt.
 
 Used by [elevate-pam](https://github.com/Zainium-Dynamics/elevate-privilege)
 and elevate-umbra.
+
+## Development
+
+```sh
+cargo test --all-features          # unit + integration tests
+cargo test --doc --all-features    # the examples in the API docs
+cargo doc --all-features --open    # browse the docs locally
+cargo bench                        # hash/sign/password-hash timings
+cargo run --example password_hash  # also: file_integrity, sign_verify
+```
+
+CI builds and tests every feature combination separately (`hash`, `sign`,
+`password`, `legacy_shadow` each in isolation, plus a no_std + alloc
+build), not just the default `--all-features` set, since the whole point
+of the feature flags is that each one works standalone.
 
 ## License
 
