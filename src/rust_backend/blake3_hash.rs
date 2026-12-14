@@ -1,4 +1,10 @@
 //! Blake3 message hashing (primary hash for elevate — not SHA).
+//!
+//! Used for file-integrity checks (e.g. detecting edits to `/etc/passwd`,
+//! `/etc/shadow`, `/etc/group`) and for deriving session keys, not for
+//! anything that needs a digital signature — use the `sign`-feature
+//! `ed25519` module for that (a plain hash has no secret key, so anyone
+//! can recompute it; a signature can't be forged without the key).
 
 use blake3::Hasher;
 

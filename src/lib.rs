@@ -65,8 +65,9 @@ pub fn hash_blake3_parts(parts: &[&[u8]]) -> [u8; 32] {
     rust_backend::blake3_hash::hash_parts(parts)
 }
 
-/// Blake3 keyed MAC. Prefer Ed25519 ([`sign_ed25519`]) for signatures;
-/// this is for symmetric message authentication only.
+/// Blake3 keyed MAC. Prefer Ed25519 (`sign_ed25519`, under the `sign`
+/// feature) for signatures; this is for symmetric message authentication
+/// only.
 ///
 /// # Examples
 ///

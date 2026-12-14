@@ -1,4 +1,8 @@
 //! Ed25519 signatures (primary signatures for elevate — not SHA-based schemes).
+//!
+//! Use this, not a Blake3 MAC, when the verifier should not be able to
+//! forge new valid messages: a MAC key can both create and check a tag,
+//! while an Ed25519 public key can only check, never sign.
 
 use alloc::vec::Vec;
 

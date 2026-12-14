@@ -3,6 +3,16 @@
 //! - **Blake3** for hashing
 //! - **Ed25519** for signatures
 //! - Password: Argon2id, bcrypt, optional legacy SHA-crypt for shadow only
+//!
+//! Most callers should use the wrapper functions re-exported at the crate
+//! root (`elevate_crypto::hash_password`, `elevate_crypto::sign_ed25519`,
+//! …) rather than reaching into these modules directly. The modules here
+//! are `pub` mainly so format-specific helpers — `password::classify`,
+//! `legacy::is_locked_hash`, `sha_crypt::hash_sha512` — are available to
+//! callers that need to inspect or migrate existing shadow entries.
+//! (Plain text, not doc-links: each helper is only compiled under its
+//! own feature, and linking across feature-gated modules here would
+//! break depending on which features are enabled.)
 
 #[cfg(feature = "hash")]
 pub mod blake3_hash;

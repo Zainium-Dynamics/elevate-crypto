@@ -44,6 +44,16 @@ jobs:
       - run: cargo build ${{ matrix.features }}
       - run: cargo test ${{ matrix.features }}
 
+  doc:
+    runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --doc --all-features
+      - run: cargo doc --all-features --no-deps
+
   no-std:
     # Combined no_std + alloc build. `sign` alone can't satisfy the
     # cdylib/staticlib crate-type's allocator/panic-handler requirement
