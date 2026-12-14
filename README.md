@@ -50,6 +50,12 @@ CI builds and tests every feature combination separately (`hash`, `sign`,
 build), not just the default `--all-features` set, since the whole point
 of the feature flags is that each one works standalone.
 
+## Security
+
+See [SECURITY.md](SECURITY.md) for what's zeroized on drop, constant-time
+guarantees, known limitations (bcrypt's 72-byte truncation), and how to
+report a vulnerability.
+
 ## License
 
 MIT OR Apache-2.0, see [LICENSE-MIT](LICENSE-MIT) and
