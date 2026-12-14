@@ -34,45 +34,7 @@ fn verify_sha512(password: &str, hash: &str) -> CryptoResult<bool> {
     let params = Sha512Params::new(rounds).map_err(|_| CryptoError::InvalidInput("rounds"))?;
     let out = sha512_crypt_b64(password.as_bytes(), salt.as_bytes(), &params)
         .map_err(|_| CryptoError::Internal("sha512_crypt failed"))?;
-    // sha_crypt returns b64 checksum only in some versions; compare full rebuild
-    let rebuilt = format!(
-        "$6${}${out}",
-        if rounds != 5000 {
-            // sha-crypt crate API varies — compare checksum field
-            format!("rounds={rounds}${salt}")
-        } else {
-            salt.clone()
-        }
-    );
-    // Prefer comparing the computed modular crypt against stored
-    let _ = rebuilt;
-    Ok(ct_eq(out.as_bytes(), checksum.as_bytes())
-        || ct_eq(out.as_bytes(), hash.as_bytes())
-        || full_sha512_match(password, hash, &salt, rounds, &checksum))
-}
-
-fn full_sha512_match(
-    password: &str,
-    hash: &str,
-    salt: &str,
-    rounds: usize,
-    checksum: &str,
-) -> bool {
-    let params = match Sha512Params::new(rounds) {
-        Ok(p) => p,
-        Err(_) => return false,
-    };
-    let out = match sha512_crypt_b64(password.as_bytes(), salt.as_bytes(), &params) {
-        Ok(o) => o,
-        Err(_) => return false,
-    };
-    if ct_eq(out.as_bytes(), checksum.as_bytes()) {
-        return true;
-    }
-    // Some implementations store full string; constant-time path via re-crypt
-    // using system crypt if available is elsewhere.
-    let _ = hash;
-    false
+    Ok(ct_eq(out.as_bytes(), checksum.as_bytes()))
 }
 
 fn verify_sha256(password: &str, hash: &str) -> CryptoResult<bool> {
