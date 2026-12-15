@@ -73,4 +73,44 @@ mod tests {
         let key = derive_key("some context", b"");
         assert_eq!(key.len(), 32);
     }
+
+    proptest::proptest! {
+        #[test]
+        fn hash_is_deterministic(data in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512)) {
+            proptest::prop_assert_eq!(hash(&data), hash(&data));
+        }
+
+        #[test]
+        fn hash_parts_split_anywhere_matches_whole(
+            data in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512),
+            split_at in 0usize..512,
+        ) {
+            // The real correctness property behind hash_parts: no
+            // matter where a buffer gets split across update() calls,
+            // the result must equal hashing it as one contiguous slice
+            // — this is what makes it safe to stream a large file in
+            // chunks instead of loading it whole.
+            let split_at = split_at.min(data.len());
+            let (left, right) = data.split_at(split_at);
+            proptest::prop_assert_eq!(hash_parts(&[left, right]), hash(&data));
+        }
+
+        #[test]
+        fn keyed_mac_is_deterministic_and_differs_from_plain_hash(
+            key in proptest::collection::vec(proptest::prelude::any::<u8>(), 32),
+            data in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        ) {
+            let key: [u8; 32] = key.try_into().unwrap();
+            proptest::prop_assert_eq!(keyed_mac(&key, &data), keyed_mac(&key, &data));
+            proptest::prop_assert_ne!(keyed_mac(&key, &data), hash(&data));
+        }
+
+        #[test]
+        fn derive_key_is_deterministic(
+            context in ".*",
+            ikm in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        ) {
+            proptest::prop_assert_eq!(derive_key(&context, &ikm), derive_key(&context, &ikm));
+        }
+    }
 }
