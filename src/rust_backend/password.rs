@@ -183,4 +183,25 @@ mod tests {
             )
         );
     }
+
+    proptest::proptest! {
+        #[test]
+        fn classify_never_panics(hash in ".*") {
+            // Pure prefix matching — this one truly can't panic, but
+            // asserting it costs nothing and documents the guarantee.
+            let _ = classify(&hash);
+        }
+
+        #[test]
+        fn verify_password_never_panics(password in ".*", hash in ".*") {
+            // This is the one real entry point: it dispatches by prefix
+            // to argon2's PHC parser, bcrypt's parser, sha-crypt's
+            // parser, or (feature-gated) real libc crypt(3) by way of
+            // system_crypt_verify — the only `unsafe` FFI boundary in
+            // this crate. Fuzzing it here, through the same dispatch a
+            // caller actually uses, covers that boundary too whenever
+            // system_crypt is enabled, not just the pure-Rust backends.
+            let _ = verify_password(&password, &hash);
+        }
+    }
 }
