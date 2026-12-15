@@ -92,4 +92,31 @@ mod tests {
         let garbage_sig = [0x42u8; 64];
         assert!(verify(&pk, b"msg", &garbage_sig).is_err());
     }
+
+    proptest::proptest! {
+        #[test]
+        fn sign_never_panics_on_arbitrary_seed(
+            seed in proptest::collection::vec(proptest::prelude::any::<u8>(), 32),
+            message in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        ) {
+            // Every 32-byte string is valid RFC 8032 seed input — must
+            // always succeed, never panic.
+            let seed: SecretKey = seed.try_into().unwrap();
+            sign(&seed, &message).expect("signing never fails for a well-formed seed");
+        }
+
+        #[test]
+        fn verify_never_panics_on_arbitrary_input(
+            public in proptest::collection::vec(proptest::prelude::any::<u8>(), 32),
+            message in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+            signature in proptest::collection::vec(proptest::prelude::any::<u8>(), 64),
+        ) {
+            // Not every 32-byte string is a valid curve point, and not
+            // every 64-byte string is a valid signature — this must
+            // return Err for those, and must never panic.
+            let public: PublicKey = public.try_into().unwrap();
+            let signature: SignatureBytes = signature.try_into().unwrap();
+            let _ = verify(&public, &message, &signature);
+        }
+    }
 }
