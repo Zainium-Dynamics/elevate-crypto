@@ -100,6 +100,7 @@ pub fn hash_sha512(password: &str, salt: &str, rounds: usize) -> CryptoResult<St
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
 
     #[test]
     fn sha512_hash_then_verify_roundtrip() {
@@ -125,5 +126,39 @@ mod tests {
     fn verify_rejects_malformed_hash() {
         assert!(verify("pw", "$6$toofewfields").is_err());
         assert!(verify("pw", "$5$toofewfields").is_err());
+    }
+
+    proptest! {
+        // Default case count; most generated strings won't even reach
+        // sha256_crypt_b64/sha512_crypt_b64 (they fail the `$N$` prefix
+        // or field-count check first), so this stays fast.
+        #[test]
+        fn verify_never_panics_on_arbitrary_input(
+            password in ".*",
+            hash in ".*",
+        ) {
+            // The only contract under test: this returns, it doesn't panic.
+            let _ = verify(&password, &hash);
+        }
+    }
+
+    proptest! {
+        // A lower case count than the default 256: this strategy is
+        // biased to actually pass the `$5$`/`$6$` prefix check, so most
+        // generated cases run a real (if cheap, ROUNDS_MIN-bounded)
+        // SHA-crypt hash — 256 of those made this test take ~24s.
+        #![proptest_config(ProptestConfig { cases: 32, ..ProptestConfig::default() })]
+        #[test]
+        fn verify_never_panics_on_shadow_like_input(
+            password in ".*",
+            marker in "\\$[56]\\$",
+            rest in "[a-zA-Z0-9$=./]*",
+        ) {
+            // Bias toward strings that actually pass the `$5$`/`$6$`
+            // prefix check, to exercise parse_sha_parts and the rounds
+            // parser specifically, not just the early prefix rejection.
+            let hash = alloc::format!("{marker}{rest}");
+            let _ = verify(&password, &hash);
+        }
     }
 }
