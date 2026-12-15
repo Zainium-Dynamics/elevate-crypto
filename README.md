@@ -50,6 +50,8 @@ CI builds and tests every feature combination separately (`hash`, `sign`,
 build), not just the default `--all-features` set, since the whole point
 of the feature flags is that each one works standalone.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md) for what's zeroized on drop, constant-time
