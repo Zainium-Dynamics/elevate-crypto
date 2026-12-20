@@ -73,3 +73,14 @@ jobs:
         with:
           toolchain: "1.96"
       - run: cargo build --all-features
+
+  security-audit:
+    # Checks Cargo.lock against the RustSec advisory database. Reviewed,
+    # not-applicable advisories are suppressed in .cargo/audit.toml with
+    # a dated justification, not silently ignored.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rustsec/actions/cargo-audit-install@main
+      - run: cargo audit

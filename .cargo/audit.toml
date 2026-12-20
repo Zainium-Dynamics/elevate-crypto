@@ -1,0 +1,13 @@
+# cargo-audit config. See `cargo audit --help` and
+# https://github.com/rustsec/rustsec/blob/main/cargo-audit/audit.toml.example
+
+[advisories]
+ignore = [
+    # curve25519-dalek 4.1.3 (pulled in via ed25519-dalek): RUSTSEC-2026-0620
+    # is a scalar-multiplication bug in the AVX-512 backend, reachable only
+    # when built on nightly with that backend explicitly selected at compile
+    # time. This crate only ever builds on stable (see the msrv/CI jobs) and
+    # never opts into that backend, so the advisory's affected configuration
+    # doesn't apply here. Reviewed 2026-12-15 — see SECURITY.md.
+    "RUSTSEC-2026-0620",
+]
