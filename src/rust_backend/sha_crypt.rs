@@ -70,23 +70,47 @@ fn parse_sha_parts(parts: &[&str]) -> CryptoResult<(usize, String, String)> {
     }
 }
 
+/// The modular-crypt salt alphabet: `./0-9A-Za-z`. Notably excludes `$`,
+/// which `hash_sha512` must reject up front — it's the field separator
+/// in the stored `$6$salt$checksum` string.
+fn is_modular_crypt_byte(b: u8) -> bool {
+    b == b'.' || b == b'/' || b.is_ascii_alphanumeric()
+}
+
 /// Hash with SHA-512-crypt (only for interop with old systems). Prefer Argon2id for new hashes.
 ///
 /// There is no top-level `elevate_crypto` re-export for this: it exists
 /// to let callers write or migrate `/etc/shadow` entries in the legacy
 /// `$6$` format, not to create new password hashes.
 ///
+/// `salt` must be a **fresh, random** string per call if it's ever used to
+/// create a new entry rather than reproduce an existing one — crypt(3)'s
+/// per-entry salting only does its job (stopping precomputed/shared
+/// rainbow-table attacks across entries) when the salt isn't reused or
+/// guessable. It must also only contain the modular-crypt alphabet
+/// (`[./0-9A-Za-z]`): anything else, in particular `$`, would land inside
+/// the stored `$6$salt$checksum` string and corrupt the field boundaries
+/// [`verify`] parses it back by — rejected up front rather than producing
+/// a hash nothing can verify.
+///
 /// # Examples
 ///
 /// ```
 /// use elevate_crypto::rust_backend::sha_crypt::{hash_sha512, verify};
 ///
+/// // A fixed salt here only keeps the example reproducible — a real
+/// // caller must generate one freshly per call (see above).
 /// let hash = hash_sha512("hunter2", "saltsalt", 5000).unwrap();
 /// assert!(hash.starts_with("$6$"));
 /// assert!(verify("hunter2", &hash).unwrap());
 /// assert!(!verify("wrong", &hash).unwrap());
 /// ```
 pub fn hash_sha512(password: &str, salt: &str, rounds: usize) -> CryptoResult<String> {
+    if salt.is_empty() || !salt.bytes().all(is_modular_crypt_byte) {
+        return Err(CryptoError::InvalidInput(
+            "salt must be non-empty and use only [./0-9A-Za-z]",
+        ));
+    }
     let params = Sha512Params::new(rounds).map_err(|_| CryptoError::InvalidInput("rounds"))?;
     let out = sha512_crypt_b64(password.as_bytes(), salt.as_bytes(), &params)
         .map_err(|_| CryptoError::Internal("sha512_crypt failed"))?;
@@ -115,6 +139,21 @@ mod tests {
         let hash = hash_sha512("hunter2", "saltsalt", 10000).unwrap();
         assert!(hash.starts_with("$6$rounds=10000$"));
         assert!(verify("hunter2", &hash).unwrap());
+    }
+
+    #[test]
+    fn hash_rejects_dollar_sign_in_salt() {
+        // A salt containing the field separator would corrupt the
+        // stored $6$salt$checksum string: verify() would split it on
+        // the wrong boundaries and silently recover a truncated salt
+        // and a bogus checksum instead of erroring (see
+        // parse_sha_parts) — reject it before that can happen.
+        assert!(hash_sha512("pw", "has$dollar", 5000).is_err());
+    }
+
+    #[test]
+    fn hash_rejects_empty_salt() {
+        assert!(hash_sha512("pw", "", 5000).is_err());
     }
 
     #[test]
