@@ -42,7 +42,11 @@ pub fn hash_bcrypt(password: &str, cost: u32) -> CryptoResult<String> {
 /// assert!(!is_locked_hash("$2b$12$abc"));
 /// ```
 pub fn is_locked_hash(hash: &str) -> bool {
-    hash.is_empty() || hash.starts_with('!') || hash.starts_with('*') || hash == "!!" || hash == "*"
+    // `starts_with('!')` already covers "!!" (and any locked account
+    // whose old hash is preserved as e.g. "!$6$salt$checksum" by
+    // `passwd -l`), and `starts_with('*')` already covers "*" — the
+    // separate `== "!!"` / `== "*"` checks were unreachable dead branches.
+    hash.is_empty() || hash.starts_with('!') || hash.starts_with('*')
 }
 
 /// Constant-time compare two password hash strings when algorithms recompute full string.
@@ -89,6 +93,15 @@ mod tests {
         assert!(is_locked_hash("*"));
         assert!(is_locked_hash("!!"));
         assert!(!is_locked_hash("$2b$12$abc"));
+    }
+
+    #[test]
+    fn locked_hash_preserves_passwd_dash_l_convention() {
+        // `passwd -l` locks an account by prepending '!' to its existing
+        // hash rather than discarding it, so the old hash can be restored
+        // by `passwd -u`. That combined string must still read as locked.
+        assert!(is_locked_hash("!$6$rounds=5000$salt$checksum"));
+        assert!(is_locked_hash("!$argon2id$v=19$m=19456,t=2,p=1$salt$hash"));
     }
 
     #[test]
