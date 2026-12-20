@@ -28,6 +28,27 @@ key exchange, or transport security — just the primitives above.
   you're done, especially before the buffer is freed or reused.
   `common::SecretBytes` exists as a zeroize-on-drop wrapper if you want
   to hold a secret for longer and not worry about this.
+- **`system_crypt::verify` (the `crypt(3)` FFI path)**: this one makes its
+  *own* heap copy of the plaintext password — `CString::new` has to, to
+  hand libc a NUL-terminated buffer. That copy belongs to this crate, not
+  the caller, so it's wiped before it's freed, same as the Ed25519/Argon2id
+  cases above. Found and fixed during the 2026-12-15 review below; it had
+  been missed in the first zeroize pass because it's the one place this
+  crate allocates a secret copy of its own rather than just borrowing the
+  caller's.
+
+## Salt handling (SHA-crypt `$5$`/`$6$`)
+
+`hash_sha512` takes the salt as a parameter instead of generating one,
+because its real job is reproducing or migrating an *existing* shadow
+entry, not minting new ones. If it's ever used to create a new entry
+anyway, the salt must be freshly random per call — crypt(3)'s per-entry
+salting only stops precomputed/shared attacks across entries when the
+salt isn't reused or guessable. It must also stick to the modular-crypt
+alphabet (`[./0-9A-Za-z]`); in particular, a stray `$` would land inside
+the stored `$6$salt$checksum` string and shift the field boundaries
+`verify` splits on. Both are now rejected up front with `InvalidInput`
+rather than silently producing a hash that can't be verified back.
 
 ## Constant-time comparison
 
@@ -61,6 +82,45 @@ returning `Err` or `Ok(false)` — never panicking, never a false
 "verified". This is covered by tests across `rust_backend/`, not just
 asserted here; see `garbage_public_key_bytes_error_not_panic`,
 `malformed_argon2_hash_errors_not_panics`, and similar.
+
+## Dependency audit
+
+CI runs `cargo audit` against the RustSec advisory database on every
+push (see `.github/workflows/ci.yml`'s `security-audit` job). Reviewed,
+not-applicable advisories are suppressed in `.cargo/audit.toml` with a
+dated justification in a comment — never silently.
+
+As of the 2026-12-15 review of this crate's then-pinned dependency
+versions:
+
+- `bcrypt` 0.16.0: checked against RUSTSEC-2026-0199 (panic on
+  non-ASCII hash input in `bcrypt::verify`). That advisory's affected
+  range starts at 0.19.0; 0.16.0 is below it and unaffected.
+- `curve25519-dalek` 4.1.3 (pulled in via `ed25519-dalek`): checked
+  against RUSTSEC-2026-0620 (scalar-multiplication bug in the AVX-512
+  backend). Reachable only when built on nightly with that backend
+  explicitly selected. This crate only ever builds on stable (see the
+  `msrv`/CI jobs) and never opts into that backend, so it's suppressed
+  in `.cargo/audit.toml` rather than treated as a live issue — revisit
+  if that build configuration ever changes.
+- No other pinned dependency in this review had a matching advisory
+  for its exact pinned version.
+
+This was a manual, point-in-time check of the dependency set as it
+stood that day; the CI job is what actually keeps this current going
+forward, including for new advisories published after this review.
+
+## Scope of past audits (read this before trusting any section above)
+
+This file accumulates findings from each review as it happens, most
+recently a scoped pass using a `security-audit`-style methodology
+(crypto/secrets checklist, the FFI boundary in `system_crypt.rs`,
+memory-safety basics) plus the dependency check above. None of these
+passes were a full, independent, multi-reviewer audit of the whole
+crate — they were done by the same person/process that writes the
+code, which is a real limitation, not a formality. Treat this file as
+"issues found and fixed so far," not as a certification that nothing
+else is wrong.
 
 ## Reporting a vulnerability
 
