@@ -52,6 +52,39 @@ of the feature flags is that each one works standalone.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change.
 
+## Performance
+
+Measured with `cargo bench` (criterion, release profile) on the machine
+this was written on — treat these as representative, not a guarantee on
+every target. Re-run locally with `cargo bench` for your own numbers.
+
+| Operation | Time |
+|---|---|
+| Blake3 hash, 64 B | ~109 ns |
+| Blake3 hash, 4 KiB | ~2.5 µs |
+| Blake3 hash, 1 MiB | ~383 µs |
+| Ed25519 sign | ~100 µs |
+| Ed25519 verify | ~57 µs |
+| Argon2id hash (OWASP default cost) | ~44 ms |
+| Argon2id verify | ~43 ms |
+| bcrypt hash (cost 10) | ~80 ms |
+| bcrypt verify (cost 10) | ~81 ms |
+
+Argon2id and bcrypt are slow on purpose — that's the point of a
+password-hashing KDF, not a bug to fix. If `hash_password`'s default
+cost is too slow for a particular deployment, `hash_password_with_params`
+lets you tune it down (at the cost of weaker brute-force resistance);
+if it's too *fast* for your threat model, tune it up.
+
+**On Blake3's `rayon` feature**: considered enabling it for large-file
+hashing, but didn't. blake3's own docs say `update_rayon` is *slower*
+than the plain single-threaded `update` for inputs under 128 KiB — and
+this crate's documented use (file-integrity checks on files like
+`/etc/passwd`) is well below that, confirmed by the 1 MiB benchmark
+above already running well under a millisecond single-threaded. Adding
+a `rayon` dependency would cost more (binary size, a thread pool) than
+it could win on the workload this crate actually serves.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md) for what's zeroized on drop, constant-time
