@@ -22,10 +22,12 @@ let hash = hash_password("SecretPassword123!").unwrap();
 assert!(verify_password("SecretPassword123!", &hash).unwrap_or(false));
 ```
 
-Add it as a git dependency:
+Add it as a git dependency, pinned to a commit so a later push to `main`
+can't change what you build against (no tags are cut yet, so `tag = ...`
+isn't an option):
 
 ```toml
-elevate-crypto = { git = "https://github.com/Zainium-Dynamics/elevate-crypto", tag = "v1.0.1" }
+elevate-crypto = { git = "https://github.com/Zainium-Dynamics/elevate-crypto", rev = "<commit-sha>" }
 ```
 
 Features are `hash`, `sign`, `password`, `legacy_shadow` and `system_crypt`
