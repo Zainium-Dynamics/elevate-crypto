@@ -7,7 +7,7 @@
 use alloc::format;
 use alloc::string::String;
 
-use sha_crypt::{Sha256Params, Sha512Params, sha256_crypt_b64, sha512_crypt_b64};
+use sha_crypt::{sha256_crypt_b64, sha512_crypt_b64, Sha256Params, Sha512Params};
 
 use crate::common::ct_eq;
 use crate::error::{CryptoError, CryptoResult};

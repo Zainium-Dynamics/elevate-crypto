@@ -3,7 +3,7 @@
 //! Run with: `cargo run --example password_hash`
 
 use elevate_crypto::{
-    HashKind, classify_password_hash, hash_password, hash_password_with_params, verify_password,
+    classify_password_hash, hash_password, hash_password_with_params, verify_password, HashKind,
 };
 
 fn main() {
