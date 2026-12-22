@@ -241,7 +241,7 @@ pub fn hash_password_bcrypt(password: &str, cost: u32) -> CryptoResult<alloc::st
 
 /// Classify a password hash string.
 #[cfg(feature = "password")]
-pub use rust_backend::password::{classify as classify_password_hash, HashKind};
+pub use rust_backend::password::{HashKind, classify as classify_password_hash};
 
 /// Fill buffer with CSPRNG bytes (pure Rust / OS getrandom).
 ///

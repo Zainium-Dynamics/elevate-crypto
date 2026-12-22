@@ -13,7 +13,7 @@ use crate::error::{CryptoError, CryptoResult};
 // crypt(3) is not thread-safe; serialize calls.
 static CRYPT_LOCK: Mutex<()> = Mutex::new(());
 
-extern "C" {
+unsafe extern "C" {
     fn crypt(key: *const libc::c_char, salt: *const libc::c_char) -> *mut libc::c_char;
 }
 
