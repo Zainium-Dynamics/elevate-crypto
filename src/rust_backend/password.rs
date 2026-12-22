@@ -90,6 +90,17 @@ pub fn hash_password(password: &str) -> CryptoResult<String> {
     argon::hash_password(password)
 }
 
+/// Create a new Argon2id hash with explicit cost parameters, instead of
+/// the OWASP default — see [`argon::hash_password_with_params`].
+pub fn hash_password_with_params(
+    password: &str,
+    m_cost: u32,
+    t_cost: u32,
+    p_cost: u32,
+) -> CryptoResult<String> {
+    argon::hash_password_with_params(password, m_cost, t_cost, p_cost)
+}
+
 /// Hash with bcrypt (interop).
 pub fn hash_password_bcrypt(password: &str, cost: u32) -> CryptoResult<String> {
     legacy::hash_bcrypt(password, cost)

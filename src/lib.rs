@@ -191,6 +191,38 @@ pub fn hash_password(password: &str) -> CryptoResult<alloc::string::String> {
     rust_backend::password::hash_password(password)
 }
 
+/// Hash password with Argon2id using explicit cost parameters instead of
+/// the OWASP default [`hash_password`] uses. `m_cost` is memory in KiB,
+/// `t_cost` is iterations, `p_cost` is parallelism degree.
+///
+/// Mainly for a memory-constrained `alloc`-only build, where the default's
+/// 19 MiB working memory may not be affordable — lower `m_cost` there, at
+/// the cost of weaker brute-force resistance. [`verify_password`] works
+/// unchanged on the result: the parameters travel inside the PHC string.
+///
+/// # Examples
+///
+/// ```
+/// use elevate_crypto::{hash_password_with_params, verify_password};
+///
+/// // A much lower memory cost than the 19 MiB default — only reasonable
+/// // for a constrained target, not a general-purpose login path.
+/// let hash = hash_password_with_params("correct horse battery staple", 1024, 2, 1).unwrap();
+/// assert!(verify_password("correct horse battery staple", &hash).unwrap());
+///
+/// // m_cost below the minimum (8 * p_cost KiB) is rejected, not clamped.
+/// assert!(hash_password_with_params("x", 1, 2, 1).is_err());
+/// ```
+#[cfg(feature = "password")]
+pub fn hash_password_with_params(
+    password: &str,
+    m_cost: u32,
+    t_cost: u32,
+    p_cost: u32,
+) -> CryptoResult<alloc::string::String> {
+    rust_backend::password::hash_password_with_params(password, m_cost, t_cost, p_cost)
+}
+
 /// Hash password with bcrypt (for interop with existing bcrypt stores).
 /// `cost` is clamped to bcrypt's valid range of 4–31.
 ///
