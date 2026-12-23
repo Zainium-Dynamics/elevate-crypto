@@ -27,7 +27,11 @@ key exchange, or transport security — just the primitives above.
   you — use [`elevate_crypto::common::wipe`](src/common.rs) on it when
   you're done, especially before the buffer is freed or reused.
   `common::SecretBytes` exists as a zeroize-on-drop wrapper if you want
-  to hold a secret for longer and not worry about this.
+  to hold a secret for longer and not worry about this. Its inner
+  buffer is a private field for exactly this reason — it used to be
+  `pub`, which let `let SecretBytes(vec) = secret;` move the `Vec` out
+  and skip the zeroize-on-drop entirely; `as_slice()` is the only way
+  to read it now.
 - **`system_crypt::verify` (the `crypt(3)` FFI path)**: this one makes its
   *own* heap copy of the plaintext password — `CString::new` has to, to
   hand libc a NUL-terminated buffer. That copy belongs to this crate, not
