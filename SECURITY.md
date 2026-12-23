@@ -64,6 +64,16 @@ leak how many leading bytes matched. Verified, not assumed:
 - `common::ct_eq` is what you should reach for too, any time one side
   of a byte comparison is secret.
 
+## Unsafe code
+
+`unsafe` exists in exactly one place: the `crypt(3)` FFI call in
+[`system_crypt.rs`](src/system_crypt.rs), behind the optional
+`system_crypt` feature. Everything else is safe Rust, and
+`#![deny(unsafe_code)]` in `lib.rs` makes that a build failure to
+violate by accident — `system_crypt.rs` is the one module with an
+explicit, visible `#![allow(unsafe_code)]` opt-out. A new `unsafe`
+block anywhere else won't compile.
+
 ## Known limitation: bcrypt truncates at 72 bytes
 
 This is bcrypt the algorithm, not this implementation: only the first

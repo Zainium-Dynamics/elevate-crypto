@@ -1,6 +1,11 @@
 //! Optional `crypt(3)` via libcrypt (feature `system_crypt`).
 //!
 //! Covers formats pure-Rust may not implement yet (e.g. `$y$` yescrypt).
+//!
+//! This module is the crate's one deliberate exception to the crate-wide
+//! `#![deny(unsafe_code)]` in lib.rs — it's the only place that talks to a
+//! C FFI boundary.
+#![allow(unsafe_code)]
 
 use std::ffi::{CStr, CString};
 use std::sync::Mutex;
