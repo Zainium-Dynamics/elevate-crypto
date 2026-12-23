@@ -61,13 +61,6 @@ impl core::fmt::Debug for SecretBytes {
     }
 }
 
-/// Crypt output max (libxcrypt `CRYPT_OUTPUT_SIZE`).
-pub const CRYPT_OUTPUT_SIZE: usize = 384;
-/// Max passphrase (libxcrypt).
-pub const CRYPT_MAX_PASSPHRASE_SIZE: usize = 512;
-/// Gensalt output max.
-pub const CRYPT_GENSALT_OUTPUT_SIZE: usize = 192;
-
 /// Encode bytes as lowercase hex into `out` (must be 2× len).
 ///
 /// Errors only on an undersized `out` buffer; a dedicated error type would
