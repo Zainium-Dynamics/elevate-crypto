@@ -41,7 +41,7 @@ pub fn wipe(buf: &mut [u8]) {
 /// ```
 #[derive(Clone, Zeroize)]
 #[zeroize(drop)]
-pub struct SecretBytes(pub alloc::vec::Vec<u8>);
+pub struct SecretBytes(alloc::vec::Vec<u8>);
 
 impl SecretBytes {
     /// From vector.
